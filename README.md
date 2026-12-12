@@ -43,6 +43,8 @@ The schema includes movies, series, genres, seasons, episodes, playback sources,
 
 The migration creates the nine genre records and the 13 requested home sections. No sample titles or media links are inserted.
 
+The storefront reads active sections and published records from PostgREST when it loads. Publishing content from the separate admin app makes it available on the next storefront load; no frontend catalog file or rebuild is needed.
+
 ## Run locally
 
 Serve the repository over HTTP (ES modules and browser storage do not work reliably from `file://`):
