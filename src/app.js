@@ -117,6 +117,7 @@ function toggleFavorite(item) {
   const next = favorites.includes(id) ? favorites.filter((value) => value !== id) : [id, ...favorites];
   store(keys.favorites, next);
   renderCatalog();
+  $("#tmdb-notice").hidden = result.tmdbMetadataReady;
   if (appState.currentView === "details-view") renderDetails(item);
   if (appState.currentView === "list-view") renderList();
 }
@@ -133,13 +134,8 @@ function openDetails(item) {
   renderDetails(item);
 }
 
-function createCard(item, { favorite = false } = {}) {
-  const favoriteIds = new Set(stored(keys.favorites));
-  return createContentCard(item, {
-    onOpen: openDetails,
-    isFavorite: favoriteIds.has(itemKey(item)),
-    onToggleFavorite: favorite ? toggleFavorite : undefined,
-  });
+function createCard(item) {
+  return createContentCard(item, { onOpen: openDetails });
 }
 
 function renderHero() {
@@ -240,7 +236,7 @@ function renderCatalog() {
     const rail = document.createElement("div");
     rail.className = "rail";
     rail.setAttribute("aria-label", section.title);
-    if (items.length) items.forEach((item) => rail.append(createCard(item, { favorite: true })));
+    if (items.length) items.forEach((item) => rail.append(createCard(item)));
     else {
       const empty = document.createElement("p");
       empty.className = "muted";
@@ -283,7 +279,7 @@ function renderSearch(query = $("#search-input").value) {
     showEmpty(results, "No encontramos coincidencias", "Prueba con otro título o género.");
     return;
   }
-  matches.forEach((item) => results.append(createCard(item, { favorite: true })));
+  matches.forEach((item) => results.append(createCard(item)));
 }
 
 function renderList() {
@@ -306,7 +302,7 @@ function renderList() {
   }
   const grid = document.createElement("div");
   grid.className = "card-grid";
-  items.forEach((item) => grid.append(createCard(item, { favorite: true })));
+  items.forEach((item) => grid.append(createCard(item)));
   content.append(grid);
   if (appState.currentList === "history") {
     const clear = document.createElement("button");
@@ -319,7 +315,13 @@ function renderList() {
 }
 
 function makeDetailMeta(item) {
-  const parts = [item.release_year, item.rating ? `★ ${item.rating}` : null, item.type === "movie" ? item.quality : "Serie", item.type === "movie" && item.duration ? `${item.duration} min` : null].filter(Boolean);
+  const score = Number(item.tmdb_rating);
+  const parts = [
+    item.release_year,
+    Number.isFinite(score) && score > 0 ? `TMDB ${score.toFixed(1)}/10` : null,
+    item.type === "movie" ? item.quality : "Serie",
+    item.type === "movie" && item.duration ? `${item.duration} min` : null,
+  ].filter(Boolean);
   const meta = document.createElement("div");
   meta.className = "detail-meta";
   parts.forEach((part) => {

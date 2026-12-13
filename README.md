@@ -41,9 +41,34 @@ The schema includes movies, series, genres, seasons, episodes, playback sources,
 
 5. Add content with the future admin app or authorized SQL operations. Set the movie/series `status` to `published`; publish episodes with `is_published = true`; activate movie sources with `is_active = true`. Upload images into the `filmbox-media` Storage bucket and store their public URLs. Add curated items to the `En tendencia` section using `home_section_items`; recent, movie, series, and genre sections are populated from published catalog data.
 
-The migration creates the nine genre records and the 13 requested home sections. No sample titles or media links are inserted.
+The initial migration creates the nine genre records and the 13 requested home sections. No sample titles or media links are inserted.
 
 The storefront reads active sections and published records from PostgREST when it loads. Publishing content from the separate admin app makes it available on the next storefront load; no frontend catalog file or rebuild is needed.
+
+## TMDB metadata and ratings
+
+FILMBOX displays the TMDB average as `7.8/10` inside a circular score ring. The ring length visualizes that real score; the app does not invent a rating or convert it into a percent. Cards without a synchronized TMDB score show no rating badge. The availability label is separate from rating and reflects whether a playback source is active.
+
+1. Apply `supabase/migrations/202612130003_tmdb_metadata.sql` in the SQL Editor before deploying frontend code that reads `tmdb_rating`.
+2. Keep TMDB credentials on the server. Prefer the TMDB API Read Access Token, or use the v3 API key. With the Supabase CLI logged in and linked to this project, set one secret (do not enter it into `config.js`, browser tools, or source files):
+
+   ```sh
+   supabase secrets set TMDB_API_READ_ACCESS_TOKEN=YOUR_TMDB_READ_ACCESS_TOKEN --project-ref YOUR_PROJECT_REF
+   supabase functions deploy sync-tmdb --project-ref YOUR_PROJECT_REF
+   ```
+
+   If you only have a v3 API key, set it as `TMDB_API_KEY` instead.
+
+3. The protected `sync-tmdb` Edge Function requires an authenticated Supabase user with an `admin` or `editor` record in `admin_roles`. It fetches movie/TV metadata from TMDB and writes the title, synopsis, images, year, exact TMDB rating, TMDB id, and vote count through that user's RLS-authorized session.
+4. A future, separately deployed FILMBOX ADMIN app can call the function with its user access token and JSON body:
+
+   ```json
+   { "contentType": "movie", "contentId": "EXISTING_FILMBOX_MOVIE_UUID", "tmdbId": 603 }
+   ```
+
+   Use `"series"` for TV records. The target movie/series must already exist in FILMBOX; the function synchronizes its metadata and never exposes the TMDB secret.
+
+The storefront includes TMDB attribution. Consult TMDB's current API terms and branding guidance before public release; live documentation could not be reached from this environment during implementation.
 
 ## Run locally
 

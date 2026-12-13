@@ -54,12 +54,13 @@ main { max-width: 1600px; min-height: calc(100dvh - 74px); margin: auto; padding
 .poster-frame { display: block; position: relative; aspect-ratio: 2 / 3; overflow: hidden; border: 1px solid rgba(255,255,255,.07); border-radius: 12px; background: #151515; transition: transform .24s ease, box-shadow .24s ease, border-color .24s ease; }
 .poster-frame img { display: block; width: 100%; height: 100%; object-fit: contain; color: transparent; }
 .card-open:hover .poster-frame, .card-open:focus-visible .poster-frame { transform: translateY(-5px) scale(1.015); border-color: rgba(229,9,20,.5); box-shadow: 0 16px 38px #000b; }
-.quality-badge, .availability-badge { position: absolute; top: 8px; padding: 5px 7px; border-radius: 6px; background: rgba(229,9,20,.94); font-size: 9px; font-weight: 800; }
-.quality-badge { left: 8px; }.availability-badge { right: 8px; }
+.availability-badge { position: absolute; top: 8px; right: 8px; padding: 5px 7px; border-radius: 6px; background: rgba(229,9,20,.94); font-size: 9px; font-weight: 800; }
 .availability-badge.unavailable { background: rgba(13,13,13,.83); color: #ddd; }
+.rating-badge { --score: 0deg; position: absolute; top: 8px; left: 8px; display: grid; place-items: center; width: 42px; height: 42px; border: 2px solid #111; border-radius: 50%; background: radial-gradient(circle at center,#101010 62%,transparent 64%),conic-gradient(#20c997 var(--score),rgba(255,255,255,.2) 0); color: #fff; font-size: 11px; font-weight: 800; box-shadow: 0 4px 14px #0009; }
+.rating-badge::after { content: "TMDB"; position: absolute; bottom: 8px; color: #b6b6b6; font-size: 5px; letter-spacing: .04em; }
+.rating-badge[hidden] { display: none; }
 .card-title { display: block; overflow: hidden; margin: 9px 2px 3px; font-size: 12px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .card-meta { display: block; margin: 0 2px; color: #818181; font-size: 10px; }
-.favorite-quick { position: absolute; right: 8px; bottom: 8px; z-index: 2; width: 33px; height: 33px; border: 1px solid #ffffff30; border-radius: 50%; background: #080808cc; color: #fff; font-size: 18px; }
 .page-view { padding: clamp(32px, 6vw, 72px) clamp(14px, 5vw, 76px) 35px; }
 .page-heading { margin-bottom: 24px; }
 .page-heading h1 { margin: 0; font-size: clamp(36px, 6vw, 58px); letter-spacing: -.055em; }
@@ -113,6 +114,10 @@ main { max-width: 1600px; min-height: calc(100dvh - 74px); margin: auto; padding
 .source-select { color: #aaa; font-size: 11px; }.source-select select { margin-left: 8px; padding: 8px; border: 1px solid #333; border-radius: 8px; background: #171717; color: #fff; }
 .toast { position: fixed; z-index: 50; left: 50%; bottom: calc(var(--nav-height) + 32px); padding: 11px 16px; transform: translate(-50%,10px); border: 1px solid var(--line); border-radius: 10px; background: #202020; color: #eee; font-size: 12px; opacity: 0; pointer-events: none; transition: .2s; }
 .toast.visible { transform: translate(-50%,0); opacity: 1; }
+.tmdb-attribution { padding: 14px 18px 22px; color: #777; font-size: 10px; text-align: center; }
+.tmdb-attribution a { display: inline-block; margin-left: 4px; color: #bbb; text-decoration: underline; text-underline-offset: 2px; }
+.tmdb-notice { margin: 0 clamp(14px, 3vw, 42px) 20px; padding: 10px 12px; border: 1px solid #ffffff12; border-radius: 9px; color: #aaa; font-size: 11px; }
+.tmdb-notice[hidden] { display: none; }
 .close-button { width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 50%; background: #171717; font-size: 25px; }
 .player-dialog video { display: block; width: 100%; max-height: 70vh; aspect-ratio: 16/9; background: #000; }
 .player-message { min-height: 20px; color: #aaa; font-size: 12px; }.episode-controls { display: flex; flex-wrap: wrap; gap: 8px; }.episode-controls select { padding: 8px; border: 1px solid #333; border-radius: 8px; background: #171717; }

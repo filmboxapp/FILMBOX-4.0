@@ -1,5 +1,14 @@
 const config = window.FILMBOX_CONFIG ?? {};
 
+export class SupabaseRequestError extends Error {
+  constructor(message, { code, status } = {}) {
+    super(message);
+    this.name = "SupabaseRequestError";
+    this.code = code;
+    this.status = status;
+  }
+}
+
 function getApiBase() {
   if (!config.supabaseUrl || !config.supabaseAnonKey) {
     throw new Error("Falta configurar supabaseUrl y supabaseAnonKey en config.js.");
@@ -24,13 +33,18 @@ export async function selectRows(table, filters) {
   const body = await response.text();
   if (!response.ok) {
     let detail = body;
+    let code;
     try {
       const error = JSON.parse(body);
       detail = error.message || error.details || body;
+      code = error.code;
     } catch {
       // Keep the server response text for non-JSON errors.
     }
-    throw new Error(`Supabase respondió ${response.status}: ${detail}`);
+    throw new SupabaseRequestError(`Supabase respondió ${response.status}: ${detail}`, {
+      code,
+      status: response.status,
+    });
   }
   try {
     return JSON.parse(body);
