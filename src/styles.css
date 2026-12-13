@@ -39,7 +39,8 @@ main { max-width: 1600px; min-height: calc(100dvh - 74px); margin: auto; padding
 .catalog { display: grid; gap: 32px; }
 .catalog-section { padding: 0 clamp(14px, 3vw, 42px); min-width: 0; }
 .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-.section-heading h2 { margin: 0; font-size: clamp(17px, 2.2vw, 22px); letter-spacing: -.035em; }
+.section-heading h2 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: clamp(17px, 2.2vw, 22px); letter-spacing: -.035em; text-transform: uppercase; }
+.section-heading h2::before { content: ""; flex: 0 0 4px; height: 1.15em; border-radius: 4px; background: var(--red); }
 .section-heading p { margin: 5px 0 0; color: #777; font-size: 11px; }
 .rail-wrap { position: relative; }
 .rail { display: grid; grid-auto-columns: clamp(134px, 17vw, 205px); grid-auto-flow: column; gap: 14px; overflow-x: auto; padding: 3px 1px 16px; scrollbar-width: none; scroll-snap-type: x mandatory; }
