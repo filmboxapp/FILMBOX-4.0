@@ -23,7 +23,7 @@ main { max-width: 1600px; min-height: calc(100dvh - 74px); margin: auto; padding
 .view { display: none; animation: appear .26s ease both; }
 .view.active { display: block; }
 @keyframes appear { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
-.hero { position: relative; display: flex; align-items: end; min-height: clamp(330px, 48vw, 580px); margin: 14px clamp(14px, 3vw, 42px) 28px; padding: clamp(28px, 6vw, 76px); overflow: hidden; border: 1px solid var(--line); border-radius: 22px; background: linear-gradient(110deg, #171717, #0d0d0d 62%, #1b090b); background-position: center; background-size: cover; }
+.hero { position: relative; display: flex; align-items: end; width: min(1080px, calc(100% - clamp(28px, 6vw, 84px))); aspect-ratio: 3 / 2; min-height: 0; margin: 14px auto 28px; padding: clamp(28px, 6vw, 76px); overflow: hidden; border: 1px solid var(--line); border-radius: 22px; background: linear-gradient(110deg, #171717, #0d0d0d 62%, #1b090b); background-position: center; background-size: cover; }
 .hero::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.92), rgba(0,0,0,.62) 43%, rgba(0,0,0,.04)), linear-gradient(0deg, #070707 0, transparent 55%); }
 .hero-content { position: relative; z-index: 1; width: min(660px,100%); }
 .eyebrow { margin: 0 0 12px; color: #ff626b; font-size: 10px; font-weight: 800; letter-spacing: .18em; }
@@ -118,9 +118,9 @@ main { max-width: 1600px; min-height: calc(100dvh - 74px); margin: auto; padding
 @media (min-width: 900px) { .card-grid { grid-template-columns: repeat(auto-fill,minmax(170px,1fr)); gap: 24px 18px; } }
 @media (max-width: 640px) {
   .topbar { height: 62px; }.topbar-note { font-size: 10px; } main { min-height: calc(100dvh - 62px); padding-bottom: 112px; }
-  .hero { min-height: 370px; margin: 10px 10px 25px; padding: 25px 20px; border-radius: 16px; background-position: 63% center; }
+  .hero { width: calc(100% - 20px); min-height: 0; margin: 10px auto 25px; padding: 18px 16px; border-radius: 16px; background-position: 63% center; }
   .hero::before { background: linear-gradient(90deg,#070707e8,#0707078a 75%,#07070740),linear-gradient(0deg,#070707 0,transparent 75%); }
-  .hero h1 { font-size: 42px; }.hero p { font-size: 12px; }.catalog { gap: 23px; }.rail { grid-auto-columns: 134px; gap: 10px; }
+  .hero h1 { font-size: clamp(24px, 7vw, 36px); }.hero p { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 11px; line-height: 1.45; }.catalog { gap: 23px; }.rail { grid-auto-columns: 134px; gap: 10px; }
   .rail-control { display: none; }.page-view { padding: 30px 15px; }.card-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px 10px; }
   .detail-hero { grid-template-columns: minmax(100px,34%) 1fr; gap: 17px; padding: 16px; }.detail-copy h1 { font-size: clamp(25px,8vw,38px); }.detail-copy > p:not(.eyebrow) { font-size: 12px; }.detail-meta { gap: 7px; font-size: 10px; }
   .detail-poster { max-height: 300px; }.primary-button,.secondary-button { min-height: 40px; padding: 0 13px; font-size: 11px; }
