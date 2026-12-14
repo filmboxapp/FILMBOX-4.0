@@ -28,20 +28,28 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
           TMDB_API_READ_ACCESS_TOKEN: ${{ secrets.TMDB_API_READ_ACCESS_TOKEN }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
         run: |
           test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::Add the SUPABASE_ACCESS_TOKEN repository secret."; exit 1; }
           test -n "$SUPABASE_PROJECT_REF" || { echo "::error::Add the SUPABASE_PROJECT_REF repository variable."; exit 1; }
-          test -n "$TMDB_API_READ_ACCESS_TOKEN" || { echo "::error::Add the TMDB_API_READ_ACCESS_TOKEN repository secret."; exit 1; }
+          test -n "$TMDB_API_READ_ACCESS_TOKEN" || test -n "$TMDB_API_KEY" || { echo "::error::Add either TMDB_API_READ_ACCESS_TOKEN or TMDB_API_KEY as a repository secret."; exit 1; }
 
       - name: Configure TMDB secret in Supabase
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
           TMDB_API_READ_ACCESS_TOKEN: ${{ secrets.TMDB_API_READ_ACCESS_TOKEN }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
         run: |
-          supabase secrets set \
-            --project-ref "$SUPABASE_PROJECT_REF" \
-            "TMDB_API_READ_ACCESS_TOKEN=$TMDB_API_READ_ACCESS_TOKEN"
+          if [ -n "$TMDB_API_READ_ACCESS_TOKEN" ]; then
+            supabase secrets set \
+              --project-ref "$SUPABASE_PROJECT_REF" \
+              "TMDB_API_READ_ACCESS_TOKEN=$TMDB_API_READ_ACCESS_TOKEN"
+          else
+            supabase secrets set \
+              --project-ref "$SUPABASE_PROJECT_REF" \
+              "TMDB_API_KEY=$TMDB_API_KEY"
+          fi
 
       - name: Deploy sync-tmdb
         env:
