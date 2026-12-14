@@ -1,18 +1,23 @@
-export function createContentCard(item, { onOpen, isFavorite = false, onToggleFavorite } = {}) {
+export function createContentCard(item, { onOpen } = {}) {
   const template = document.getElementById("card-template");
   const card = template.content.firstElementChild.cloneNode(true);
   const openButton = card.querySelector(".card-open");
   const image = card.querySelector("img");
-  const quality = card.querySelector(".quality-badge");
+  const ratingBadge = card.querySelector(".rating-badge");
   const availability = card.querySelector(".availability-badge");
-  const favoriteButton = document.createElement("button");
 
   if (item.poster_url) image.src = item.poster_url;
   else image.hidden = true;
   image.alt = `Póster de ${item.title}`;
   image.addEventListener("error", () => { image.hidden = true; }, { once: true });
-  quality.textContent = item.quality || "HD";
-  quality.hidden = item.type !== "movie" || !item.quality;
+  const rating = Number(item.tmdb_rating);
+  if (Number.isFinite(rating) && rating > 0) {
+    ratingBadge.textContent = rating.toFixed(1);
+    ratingBadge.style.setProperty("--score", `${Math.min(rating, 10) * 36}deg`);
+    ratingBadge.setAttribute("aria-label", `Calificación de TMDB: ${rating.toFixed(1)} de 10`);
+  } else {
+    ratingBadge.hidden = true;
+  }
   availability.textContent = item.playbackAvailable ? "Disponible" : "Próximamente";
   availability.classList.toggle("unavailable", !item.playbackAvailable);
   card.querySelector(".card-title").textContent = item.title;
@@ -20,17 +25,5 @@ export function createContentCard(item, { onOpen, isFavorite = false, onToggleFa
   openButton.setAttribute("aria-label", `Ver detalles de ${item.title}`);
   openButton.addEventListener("click", () => onOpen?.(item));
 
-  if (onToggleFavorite) {
-    favoriteButton.className = "favorite-quick";
-    favoriteButton.type = "button";
-    favoriteButton.setAttribute("aria-label", isFavorite ? `Quitar ${item.title} de favoritos` : `Agregar ${item.title} a favoritos`);
-    favoriteButton.setAttribute("aria-pressed", String(isFavorite));
-    favoriteButton.textContent = isFavorite ? "♥" : "♡";
-    favoriteButton.addEventListener("click", (event) => {
-      event.stopPropagation();
-      onToggleFavorite(item);
-    });
-    card.querySelector(".poster-frame").append(favoriteButton);
-  }
   return card;
 }
