@@ -5,8 +5,7 @@ const $ = (selector, root = document) => root.querySelector(selector);
 const appState = {
   items: [],
   sections: [],
-  currentList: "favorites",
-  currentView: "home-view",
+  navigation: { view: "home-view", list: "favorites" },
   catalogError: null,
 };
 const keys = { favorites: "filmbox_favorites_v5", history: "filmbox_history_v5" };
@@ -53,15 +52,20 @@ function showToast(message) {
   showToast.timeout = window.setTimeout(() => toast.classList.remove("visible"), 2800);
 }
 
-function setView(viewId, { updateHash = true } = {}) {
-  appState.currentView = viewId;
-  document.querySelectorAll(".view").forEach((view) => view.classList.toggle("active", view.id === viewId));
+function syncNavigationSelection() {
   document.querySelectorAll(".nav-button").forEach((button) => {
-    const active = button.dataset.view === viewId;
+    const active = button.dataset.view === appState.navigation.view &&
+      (appState.navigation.view !== "list-view" || button.dataset.list === appState.navigation.list);
     button.classList.toggle("active", active);
     if (active) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   });
+}
+
+function setView(viewId, { updateHash = true } = {}) {
+  appState.navigation.view = viewId;
+  document.querySelectorAll(".view").forEach((view) => view.classList.toggle("active", view.id === viewId));
+  syncNavigationSelection();
   if (updateHash && viewId !== "details-view") {
     const route = viewId.replace("-view", "");
     history.replaceState(null, "", route === "home" ? "#/inicio" : `#/${route}`);
@@ -118,8 +122,8 @@ function toggleFavorite(item) {
   store(keys.favorites, next);
   renderCatalog();
   $("#tmdb-notice").hidden = result.tmdbMetadataReady;
-  if (appState.currentView === "details-view") renderDetails(item);
-  if (appState.currentView === "list-view") renderList();
+  if (appState.navigation.view === "details-view") renderDetails(item);
+  if (appState.navigation.view === "list-view") renderList();
 }
 
 function addToHistory(item) {
@@ -284,27 +288,27 @@ function renderSearch(query = $("#search-input").value) {
 
 function renderList() {
   document.querySelectorAll(".switcher-button").forEach((tab) => {
-    const selected = tab.dataset.list === appState.currentList;
+    const selected = tab.dataset.list === appState.navigation.list;
     tab.classList.toggle("active", selected);
     tab.setAttribute("aria-selected", String(selected));
   });
   const content = $("#list-content");
-  const key = appState.currentList === "favorites" ? keys.favorites : keys.history;
+  const key = appState.navigation.list === "favorites" ? keys.favorites : keys.history;
   const saved = new Set(stored(key));
   const items = appState.items.filter((item) => saved.has(itemKey(item)));
   content.replaceChildren();
   if (!items.length) {
-    const description = appState.currentList === "favorites"
+    const description = appState.navigation.list === "favorites"
       ? "Guarda una película o serie con el icono del corazón."
       : "Los títulos que reproduzcas aparecerán aquí.";
-    showEmpty(content, appState.currentList === "favorites" ? "Tu lista está vacía" : "Aún no hay historial", description);
+    showEmpty(content, appState.navigation.list === "favorites" ? "Tu lista está vacía" : "Aún no hay historial", description);
     return;
   }
   const grid = document.createElement("div");
   grid.className = "card-grid";
   items.forEach((item) => grid.append(createCard(item)));
   content.append(grid);
-  if (appState.currentList === "history") {
+  if (appState.navigation.list === "history") {
     const clear = document.createElement("button");
     clear.type = "button";
     clear.className = "secondary-button";
@@ -568,7 +572,7 @@ async function loadCatalog() {
 
 document.querySelectorAll(".nav-button").forEach((button) => {
   button.addEventListener("click", () => {
-    if (button.dataset.list) appState.currentList = button.dataset.list;
+    if (button.dataset.list) appState.navigation.list = button.dataset.list;
     setView(button.dataset.view);
     if (button.dataset.view === "list-view") renderList();
     if (button.dataset.view === "search-view") $("#search-input").focus({ preventScroll: true });
@@ -576,12 +580,8 @@ document.querySelectorAll(".nav-button").forEach((button) => {
 });
 document.querySelectorAll(".switcher-button").forEach((button) => {
   button.addEventListener("click", () => {
-    appState.currentList = button.dataset.list;
-    document.querySelectorAll(".switcher-button").forEach((tab) => {
-      const selected = tab === button;
-      tab.classList.toggle("active", selected);
-      tab.setAttribute("aria-selected", String(selected));
-    });
+    appState.navigation.list = button.dataset.list;
+    syncNavigationSelection();
     renderList();
   });
 });
