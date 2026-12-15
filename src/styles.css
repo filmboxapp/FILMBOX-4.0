@@ -68,7 +68,7 @@ main { max-width: 1600px; min-height: calc(100dvh - 74px); margin: auto; padding
 .page-view { padding: clamp(32px, 6vw, 72px) clamp(14px, 5vw, 76px) 35px; }
 .page-heading { margin-bottom: 24px; }
 .page-heading h1 { margin: 0; font-size: clamp(36px, 6vw, 58px); letter-spacing: -.055em; }
-.search-box { display: flex; align-items: center; gap: 13px; max-width: 850px; height: 58px; padding: 0 18px; border: 1px solid #303030; border-radius: 13px; background: #111; }
+.search-box { display: flex; align-items: center; gap: 13px; max-width: 850px; height: 58px; padding: 0 18px; border: 1px solid #303030; border-radius: 13px; background: #111; transition: border-color .2s ease, box-shadow .2s ease; }
 .search-box:focus-within { border-color: #9c2026; box-shadow: 0 0 0 3px #e509141c; }
 .search-box svg { width: 21px; fill: none; stroke: #8e8e8e; stroke-width: 1.8; stroke-linecap: round; }
 .search-box input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; }

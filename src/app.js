@@ -8,6 +8,7 @@ const appState = {
   navigation: { view: "home-view", list: "favorites" },
   catalogError: null,
 };
+let searchIdleTimer = null;
 const keys = { favorites: "filmbox_favorites_v5", history: "filmbox_history_v5" };
 
 function stored(key) {
@@ -62,7 +63,16 @@ function syncNavigationSelection() {
   });
 }
 
+function clearSearchIdleTimer() {
+  window.clearTimeout(searchIdleTimer);
+  searchIdleTimer = null;
+}
+
 function setView(viewId, { updateHash = true } = {}) {
+  if (viewId !== "search-view") {
+    clearSearchIdleTimer();
+    $("#search-input").blur();
+  }
   appState.navigation.view = viewId;
   document.querySelectorAll(".view").forEach((view) => view.classList.toggle("active", view.id === viewId));
   syncNavigationSelection();
@@ -280,7 +290,7 @@ function renderSearch(query = $("#search-input").value) {
   );
   $("#search-caption").textContent = `${matches.length} ${matches.length === 1 ? "resultado" : "resultados"}`;
   if (!matches.length) {
-    showEmpty(results, "No encontramos coincidencias", "Prueba con otro título o género.");
+    showEmpty(results, "¡Ups! No pudimos encontrar tu contenido", "Prueba con otro título.");
     return;
   }
   matches.forEach((item) => results.append(createCard(item)));
@@ -575,7 +585,6 @@ document.querySelectorAll(".nav-button").forEach((button) => {
     if (button.dataset.list) appState.navigation.list = button.dataset.list;
     setView(button.dataset.view);
     if (button.dataset.view === "list-view") renderList();
-    if (button.dataset.view === "search-view") $("#search-input").focus({ preventScroll: true });
   });
 });
 document.querySelectorAll(".switcher-button").forEach((button) => {
@@ -585,7 +594,23 @@ document.querySelectorAll(".switcher-button").forEach((button) => {
     renderList();
   });
 });
-$("#search-input").addEventListener("input", (event) => renderSearch(event.currentTarget.value));
+$("#search-input").addEventListener("input", (event) => {
+  const searchInput = event.currentTarget;
+  const query = searchInput.value;
+  renderSearch(query);
+  clearSearchIdleTimer();
+  if (!query.trim()) {
+    searchInput.blur();
+    return;
+  }
+  if (!window.matchMedia("(pointer: coarse)").matches && navigator.maxTouchPoints === 0) return;
+  searchIdleTimer = window.setTimeout(() => {
+    searchIdleTimer = null;
+    if (appState.navigation.view === "search-view" && document.activeElement === searchInput) {
+      searchInput.blur();
+    }
+  }, 2000);
+});
 $("#back-button").addEventListener("click", () => {
   if (history.state?.detail) history.back();
   else setView("home-view");
