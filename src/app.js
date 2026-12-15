@@ -7,8 +7,10 @@ const appState = {
   sections: [],
   navigation: { view: "home-view", list: "favorites" },
   catalogError: null,
+  tmdbMetadataReady: true,
 };
 let searchIdleTimer = null;
+let detailRenderToken = 0;
 const keys = { favorites: "filmbox_favorites_v5", history: "filmbox_history_v5" };
 
 function stored(key) {
@@ -132,8 +134,8 @@ function toggleFavorite(item) {
   const next = favorites.includes(id) ? favorites.filter((value) => value !== id) : [id, ...favorites];
   store(keys.favorites, next);
   renderCatalog();
-  $("#tmdb-notice").hidden = result.tmdbMetadataReady;
-  if (appState.navigation.view === "details-view") renderDetails(item);
+  $("#tmdb-notice").hidden = appState.tmdbMetadataReady;
+  if (appState.navigation.view === "details-view") renderDetailsSafely(item);
   if (appState.navigation.view === "list-view") renderList();
 }
 
@@ -146,7 +148,7 @@ function addToHistory(item) {
 function openDetails(item) {
   history.pushState({ detail: true }, "", `#/titulo/${item.type}/${encodeURIComponent(item.slug)}`);
   setView("details-view", { updateHash: false });
-  renderDetails(item);
+  renderDetailsSafely(item);
 }
 
 function createCard(item) {
@@ -375,16 +377,6 @@ async function renderDetails(item) {
   }
   const backButton = $("#back-button");
   backButton.setAttribute("aria-label", `Volver desde los detalles de ${item.title}`);
-  backButton.replaceChildren();
-  const backIcon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  backIcon.setAttribute("viewBox", "0 0 24 24");
-  backIcon.setAttribute("aria-hidden", "true");
-  const backPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
-  backPath.setAttribute("d", "m15 18-6-6 6-6");
-  backIcon.append(backPath);
-  const backText = document.createElement("span");
-  backText.textContent = "Volver";
-  backButton.append(backIcon, backText);
 
   const heroContent = document.createElement("div");
   heroContent.className = "detail-hero-content";
@@ -443,7 +435,7 @@ async function renderDetails(item) {
   actions.append(play, favorite);
 
   heroContent.append(eyebrow, title, makeDetailMeta(item), genres, actions);
-  hero.append(backButton, heroContent, poster);
+  hero.append(heroContent, poster);
   screen.append(hero);
 
   const content = document.createElement("div");
@@ -562,6 +554,31 @@ async function renderDetails(item) {
   }
 }
 
+function renderDetailsSafely(item) {
+  const renderToken = ++detailRenderToken;
+  renderDetails(item).catch((error) => {
+    if (renderToken !== detailRenderToken || appState.navigation.view !== "details-view") return;
+    console.error("No se pudieron abrir los detalles del título.", error);
+    const container = $("#details-content");
+    container.replaceChildren();
+    const state = document.createElement("div");
+    state.className = "error-state detail-error";
+    const heading = document.createElement("h2");
+    heading.textContent = "No se pudieron abrir los detalles";
+    const paragraph = document.createElement("p");
+    paragraph.textContent = error instanceof Error
+      ? error.message
+      : "Ocurrió un problema al cargar este título. Inténtalo de nuevo.";
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.className = "detail-list-button";
+    retry.textContent = "Intentar de nuevo";
+    retry.addEventListener("click", () => renderDetailsSafely(item));
+    state.append(heading, paragraph, retry);
+    container.append(state);
+  });
+}
+
 function safeMediaUrl(url) {
   try {
     const parsed = new URL(url, window.location.href);
@@ -671,6 +688,7 @@ async function loadCatalog() {
     const result = await getCatalog();
     appState.items = result.items;
     appState.sections = result.sections;
+    appState.tmdbMetadataReady = result.tmdbMetadataReady;
     appState.catalogError = null;
     const sectionItemsNeeded = result.sections.filter((section) => ["trending", "manual"].includes(section.section_type));
     if (sectionItemsNeeded.length) {
@@ -745,7 +763,7 @@ window.addEventListener("hashchange", () => {
     const item = findItem(type, decodeURIComponent(encodedSlug));
     if (item) {
       setView("details-view", { updateHash: false });
-      renderDetails(item);
+      renderDetailsSafely(item);
     } else if (appState.items.length) setView("empty-view", { updateHash: false });
     return;
   }
