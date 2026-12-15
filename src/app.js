@@ -74,6 +74,7 @@ function setView(viewId, { updateHash = true } = {}) {
     $("#search-input").blur();
   }
   appState.navigation.view = viewId;
+  document.body.classList.toggle("showing-details", viewId === "details-view");
   document.querySelectorAll(".view").forEach((view) => view.classList.toggle("active", view.id === viewId));
   syncNavigationSelection();
   if (updateHash && viewId !== "details-view") {
@@ -331,9 +332,10 @@ function renderList() {
 function makeDetailMeta(item) {
   const score = Number(item.tmdb_rating);
   const parts = [
-    item.release_year,
-    Number.isFinite(score) && score > 0 ? `TMDB ${score.toFixed(1)}/10` : null,
-    item.type === "movie" ? item.quality : "Serie",
+    item.type === "movie" ? "Película" : "Serie",
+    item.release_year ? String(item.release_year) : null,
+    Number.isFinite(score) && score > 0 ? `★ ${score.toFixed(1)}/10 TMDB` : null,
+    item.type === "movie" && item.quality ? item.quality : null,
     item.type === "movie" && item.duration ? `${item.duration} min` : null,
   ].filter(Boolean);
   const meta = document.createElement("div");
@@ -346,29 +348,60 @@ function makeDetailMeta(item) {
   return meta;
 }
 
+function makeDetailFact(label, value, className = "") {
+  const fact = document.createElement("div");
+  fact.className = `detail-fact ${className}`.trim();
+  const factLabel = document.createElement("span");
+  factLabel.className = "detail-fact-label";
+  factLabel.textContent = label;
+  const factValue = document.createElement("strong");
+  factValue.className = "detail-fact-value";
+  factValue.textContent = value;
+  fact.append(factLabel, factValue);
+  return fact;
+}
+
 async function renderDetails(item) {
   const container = $("#details-content");
   container.replaceChildren();
-  const layout = document.createElement("div");
-  layout.className = "detail-hero";
-  if (item.backdrop_url) layout.style.backgroundImage = `linear-gradient(90deg,transparent 15%,#080808d9),url("${item.backdrop_url.replaceAll('"', "%22")}")`;
+  const screen = document.createElement("article");
+  screen.className = `detail-screen detail-screen-${item.type}`;
+  const hero = document.createElement("header");
+  hero.className = "detail-hero";
+  const backdropUrl = item.backdrop_url || item.poster_url;
+  if (backdropUrl) {
+    hero.style.backgroundImage = `url("${backdropUrl.replaceAll('"', "%22")}")`;
+    hero.classList.add("has-backdrop");
+  }
+  const backButton = $("#back-button");
+  backButton.setAttribute("aria-label", `Volver desde los detalles de ${item.title}`);
+  backButton.replaceChildren();
+  const backIcon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  backIcon.setAttribute("viewBox", "0 0 24 24");
+  backIcon.setAttribute("aria-hidden", "true");
+  const backPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  backPath.setAttribute("d", "m15 18-6-6 6-6");
+  backIcon.append(backPath);
+  const backText = document.createElement("span");
+  backText.textContent = "Volver";
+  backButton.append(backIcon, backText);
+
+  const heroContent = document.createElement("div");
+  heroContent.className = "detail-hero-content";
   const poster = document.createElement("img");
   poster.className = "detail-poster";
-  if (item.poster_url) poster.src = item.poster_url;
-  else poster.hidden = true;
+  if (item.poster_url) {
+    poster.src = item.poster_url;
+    poster.addEventListener("error", () => { poster.hidden = true; }, { once: true });
+  } else poster.hidden = true;
   poster.alt = `Póster de ${item.title}`;
-  poster.loading = "lazy";
-  const copy = document.createElement("div");
-  copy.className = "detail-copy";
   const eyebrow = document.createElement("p");
-  eyebrow.className = "eyebrow";
+  eyebrow.className = "eyebrow detail-kicker";
   eyebrow.textContent = item.type === "series" ? "SERIE" : "PELÍCULA";
   const title = document.createElement("h1");
   title.textContent = item.title;
-  const description = document.createElement("p");
-  description.textContent = item.description || "No hay sinopsis disponible.";
   const genres = document.createElement("div");
-  genres.className = "genre-list";
+  genres.className = "genre-list detail-genres";
   getGenres(item).forEach((name) => {
     const chip = document.createElement("span");
     chip.className = "genre-chip";
@@ -379,55 +412,128 @@ async function renderDetails(item) {
   actions.className = "detail-actions";
   const play = document.createElement("button");
   play.type = "button";
-  play.className = "primary-button";
-  play.textContent = item.playbackAvailable ? "▶ Reproducir" : "Próximamente";
+  play.className = "detail-play-button";
+  const playIcon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  playIcon.setAttribute("viewBox", "0 0 24 24");
+  playIcon.setAttribute("aria-hidden", "true");
+  const playPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  playPath.setAttribute("d", "M8 5v14l11-7z");
+  playIcon.append(playPath);
+  play.append(playIcon, document.createTextNode(item.playbackAvailable ? "Reproducir" : "Próximamente"));
   play.disabled = !item.playbackAvailable;
   play.addEventListener("click", () => playItem(item));
   const favorite = document.createElement("button");
   favorite.type = "button";
-  favorite.className = "secondary-button";
+  favorite.className = "detail-list-button";
   const updateFavoriteLabel = () => {
     const saved = stored(keys.favorites).includes(itemKey(item));
-    favorite.textContent = saved ? "♥ En mi lista" : "♡ Agregar a mi lista";
+    favorite.replaceChildren();
+    const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    icon.setAttribute("viewBox", "0 0 24 24");
+    icon.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", saved ? "M5 12h14M12 5v14" : "M6 3h12a2 2 0 0 1 2 2v17l-8-4-8 4V5a2 2 0 0 1 2-2z");
+    icon.append(path);
+    favorite.append(icon, document.createTextNode(saved ? "En mi lista" : "Mi lista"));
+    favorite.setAttribute("aria-label", saved ? "Quitar de Mi lista" : "Agregar a Mi lista");
     favorite.setAttribute("aria-pressed", String(saved));
   };
   updateFavoriteLabel();
   favorite.addEventListener("click", () => { toggleFavorite(item); updateFavoriteLabel(); });
   actions.append(play, favorite);
-  copy.append(eyebrow, title, makeDetailMeta(item), description, genres, actions);
-  layout.append(poster, copy);
-  container.append(layout);
+
+  heroContent.append(eyebrow, title, makeDetailMeta(item), genres, actions);
+  hero.append(backButton, heroContent, poster);
+  screen.append(hero);
+
+  const content = document.createElement("div");
+  content.className = "detail-content";
+  const synopsis = document.createElement("section");
+  synopsis.className = "detail-section detail-synopsis";
+  const synopsisHeading = document.createElement("h2");
+  synopsisHeading.textContent = "Sinopsis";
+  const description = document.createElement("p");
+  description.textContent = item.description || "No hay sinopsis disponible para este título.";
+  synopsis.append(synopsisHeading, description);
+  const facts = document.createElement("section");
+  facts.className = "detail-facts";
+  facts.setAttribute("aria-label", "Información del título");
+  if (item.release_year) facts.append(makeDetailFact("Año", String(item.release_year)));
+  if (item.type === "movie" && item.duration) facts.append(makeDetailFact("Duración", `${item.duration} min`));
+  if (item.type === "movie" && item.quality) facts.append(makeDetailFact("Calidad", item.quality));
+  const rating = Number(item.tmdb_rating);
+  facts.append(makeDetailFact(
+    "Calificación TMDB",
+    Number.isFinite(rating) && rating > 0 ? `${rating.toFixed(1)} / 10` : "Aún sin calificación",
+    Number.isFinite(rating) && rating > 0 ? "detail-fact-rating" : "",
+  ));
+  content.append(synopsis, facts);
+  screen.append(content);
+  container.append(screen);
 
   if (item.type === "series") {
     const episodes = document.createElement("section");
     episodes.className = "episodes";
     const heading = document.createElement("h2");
-    heading.textContent = "Episodios";
+    heading.textContent = "Temporadas y episodios";
     episodes.append(heading);
     const loading = document.createElement("p");
     loading.className = "muted";
     loading.textContent = "Cargando temporadas...";
     episodes.append(loading);
-    container.append(episodes);
+    content.append(episodes);
     try {
       const seasons = await getSeriesSeasons(item.id);
+      if (container.firstElementChild !== screen) return;
       episodes.replaceChildren(heading);
       if (!seasons.length) {
         showEmpty(episodes, "No hay episodios disponibles", "Los episodios aparecerán aquí cuando se publiquen.");
         return;
       }
       const allEpisodes = seasons.flatMap((season) => season.episodes ?? []);
-      seasons.forEach((season) => {
-        const seasonTitle = document.createElement("h3");
-        seasonTitle.className = "season-heading";
-        seasonTitle.textContent = season.title || `Temporada ${season.season_number}`;
-        const episodeList = document.createElement("div");
-        episodeList.className = "episode-list";
+      const seriesFacts = [
+        item.release_year ? makeDetailFact("Estreno", String(item.release_year)) : null,
+        makeDetailFact("Temporadas", String(seasons.length)),
+        makeDetailFact("Episodios", String(allEpisodes.length)),
+      ].filter(Boolean);
+      facts.replaceChildren(...seriesFacts);
+      const seasonPicker = document.createElement("label");
+      seasonPicker.className = "season-picker";
+      const seasonLabel = document.createElement("span");
+      seasonLabel.textContent = "Seleccionar temporada";
+      const seasonSelect = document.createElement("select");
+      seasonSelect.setAttribute("aria-label", "Seleccionar temporada");
+      seasons.forEach((season, index) => {
+        const option = document.createElement("option");
+        option.value = String(index);
+        option.textContent = season.title || `Temporada ${season.season_number}`;
+        seasonSelect.append(option);
+      });
+      const episodeList = document.createElement("div");
+      episodeList.className = "episode-list";
+      const renderSeason = (season) => {
+        episodeList.replaceChildren();
+        if (!season.episodes?.length) {
+          const empty = document.createElement("p");
+          empty.className = "muted";
+          empty.textContent = "Esta temporada aún no tiene episodios publicados.";
+          episodeList.append(empty);
+          return;
+        }
         season.episodes.forEach((episode) => {
           const button = document.createElement("button");
           button.type = "button";
           button.className = "episode-button";
           button.disabled = !episode.playback_url;
+          if (episode.thumbnail_url) {
+            const thumbnail = document.createElement("img");
+            thumbnail.className = "episode-thumbnail";
+            thumbnail.src = episode.thumbnail_url;
+            thumbnail.alt = "";
+            thumbnail.loading = "lazy";
+            thumbnail.addEventListener("error", () => { thumbnail.hidden = true; }, { once: true });
+            button.append(thumbnail);
+          }
           const number = document.createElement("span");
           number.className = "episode-number";
           number.textContent = String(episode.episode_number).padStart(2, "0");
@@ -438,12 +544,18 @@ async function renderDetails(item) {
           const episodeDescription = document.createElement("span");
           episodeDescription.textContent = [episode.duration ? `${episode.duration} min` : "", episode.description || ""].filter(Boolean).join(" · ") || "Episodio";
           info.append(episodeTitle, episodeDescription);
-          button.append(number, info);
+          const playMark = document.createElement("span");
+          playMark.className = "episode-play-mark";
+          playMark.textContent = episode.playback_url ? "▶" : "Próximamente";
+          button.append(number, info, playMark);
           button.addEventListener("click", () => playEpisode(item, episode, allEpisodes));
           episodeList.append(button);
         });
-        episodes.append(seasonTitle, episodeList);
-      });
+      };
+      seasonSelect.addEventListener("change", () => renderSeason(seasons[Number(seasonSelect.value)]));
+      seasonPicker.append(seasonLabel, seasonSelect);
+      episodes.append(seasonPicker, episodeList);
+      renderSeason(seasons[0]);
     } catch (error) {
       showError(episodes, error);
     }
