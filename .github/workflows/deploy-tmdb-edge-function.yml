@@ -42,11 +42,11 @@ jobs:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
         run: |
           if [ -n "$TMDB_API_READ_ACCESS_TOKEN" ]; then
-            supabase secrets set \
+            supabase secrets set --yes \
               --project-ref "$SUPABASE_PROJECT_REF" \
               "TMDB_API_READ_ACCESS_TOKEN=$TMDB_API_READ_ACCESS_TOKEN"
           else
-            supabase secrets set \
+            supabase secrets set --yes \
               --project-ref "$SUPABASE_PROJECT_REF" \
               "TMDB_API_KEY=$TMDB_API_KEY"
           fi
