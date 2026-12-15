@@ -84,7 +84,8 @@ main { max-width: 1600px; min-height: calc(100dvh - 74px); margin: auto; padding
 .skeleton-poster { aspect-ratio: 2/3; }.skeleton-line { height: 10px; margin: 10px 4px 0; }.skeleton-line.short { width: 55%; margin-top: 7px; }
 @keyframes shimmer { to { background-position: -150% 0; } }
 .bottom-nav { position: fixed; z-index: 30; bottom: max(12px,env(safe-area-inset-bottom)); left: 50%; display: grid; grid-template-columns: repeat(4,1fr); width: min(560px,calc(100% - 24px)); height: var(--nav-height); padding: 7px; transform: translateX(-50%); border: 1px solid #ffffff18; border-radius: 40px; background: #17181be8; box-shadow: 0 14px 50px #000b; backdrop-filter: blur(20px); }
-.nav-button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; border: 0; border-radius: 32px; background: transparent; color: #92939b; font-size: 10px; font-weight: 600; }
+.nav-button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; border: 0; border-radius: 32px; background: transparent; color: #92939b; font-size: 10px; font-weight: 600; -webkit-tap-highlight-color: transparent; }
+.bottom-nav .nav-button:focus { outline: none; box-shadow: none; }
 .nav-button svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .nav-button.active { background: #ffffff0b; color: #fff; }.nav-button.active svg { color: #ff656d; }
 .detail-view { padding: 22px clamp(14px, 5vw, 76px) 30px; }
